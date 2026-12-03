@@ -240,6 +240,14 @@
             "dirname": "deni-torture"
         }
     },
+    "furrylock": {
+        "cooldown_mins": 5,
+        "servers_policy": {
+            "1454659079585792158": true,
+            "1195028994643464283": true,
+            "1035078907940057143": true
+        }
+    },
     "status_change_interval": 14400,
     "statuses": [
         "aether stay away from me",

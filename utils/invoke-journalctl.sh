@@ -1,1 +1,1 @@
-journalctl -u v2 -n 1000 > journal.txt
+journalctl -u v2 -n 200 > journal.txt

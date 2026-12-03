@@ -1,47 +1,140 @@
 import asyncio
 import random
 
+from disnake.enums import TextInputStyle
 from disnake.ext import commands
+from disnake.ext.commands.cog import Cog
 from disnake.ext.commands.params import Param
 from disnake.interactions import ApplicationCommandInteraction
+from disnake.message import Attachment, Message
+from disnake.ui.modal import Modal
+from disnake.ui.text_input import TextInput
+from disnake.user import User
+
+from typing_extensions import Any
 
 from cogs.v2cog import V2BotCog
 from main import V2Bot
 
-REPLACE_RULES: dict[str, str] = {"r": "w", "l": "w", "sp": "spw", "te": "twe"}
+REPLACE_RULES: dict[str, str] = {
+    "r": "w",
+    "l": "w",
+    "sp": "spw",
+    "this": "dis",
+    "that": "dat",
+}
 
-ADDITIONS: list[list[str]] = [
-    [
+NOISES: dict[str, list[str]] = {
+    "fox": [
         "\\*yip\\*",
         "\\*yiiip\\*",
+        "\\*yipyip\\*",
+        "\\*yiiiyiiiyip\\*",
+        "\\*whine\\*",
+    ],
+    "cat": [
         "\\*meow\\*",
         "\\*mrreow\\*",
         "\\*mrrr\\*",
-        "\\*purr*\\*",
+        "\\*purr\\*",
+        "\\*prreow\\*",
+        "\\*mewo\\*",
     ],
-    [
-        ":3",
-        ":3c",
-        ">:3",
-        ">:3c",
-        "OwO",
-        "owo",
-        "UwU",
-        "qwq",
-        "TwT",
-        "o//w//o",
-        ">w<",
-        ">//w//<",
-        ">m<" ">//m//<",
-        "3:",
-        "3:<",
-        ":з",
-        ">:з",
+    "dog": [
+        "\\*woof\\*",
+        "\\*woof woof\\*",
+        "\\*awoof\\*",
+        "\\*bark\\*",
+        "\\*barkbarkbark\\*",
+        "\\*whine\\*",
+        "\\*awoooooo\\*",
+        "\\*wawa\\*",  # wawa!!
     ],
+    "protogen": [
+        "\\*beep\\*",
+        "\\*boop\\*",
+        "\\*very bitcrushed meow\\*",
+        "\\*very bitcrushed woof\\*",
+        "\\*very bitcrushed yip\\*",
+        "\\*coil whine\\*",
+    ],
+}
+
+COLON_THREES: list[str] = [
+    ":3",
+    ":3c",
+    ">:3",
+    ">:3c",
+    "OwO",
+    "owo",
+    "UwU",
+    "qwq",
+    "TwT",
+    "o//w//o",
+    ">w<",
+    ">//w//<",
+    ">m<",
+    ">//m//<",
+    "3:",
+    "3:<",
+    ":з",
+    ">:з",
 ]
 
 
 class FurrifySlashCommand(V2BotCog):
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+
+        self.furrylocks: dict[int, dict[int, str]] = {}
+
+    @staticmethod
+    def furrify_text(text: str, species: str) -> str:
+        for pattern in REPLACE_RULES:
+            text = text.replace(pattern, REPLACE_RULES[pattern])
+
+        text += f" {random.choice(NOISES[species])}"
+        text += f" {random.choice(COLON_THREES)}"
+
+        return text
+
+    @Cog.listener("on_message")
+    async def furrify_message_listener(self, msg: Message):
+        if not msg.guild:
+            return
+
+        if not self.bot.can_j_in_channel(msg.channel.id):
+            return
+
+        if msg.guild.id in self.furrylocks:
+            if msg.author.id in self.furrylocks[msg.guild.id]:
+                if self.furrylocks[msg.guild.id][msg.author.id]:
+                    channel = msg.channel  # type: ignore
+                    attachments: list[Attachment] = msg.attachments
+                    name: str = msg.author.nick if msg.author.nick else msg.author.global_name  # type: ignore
+                    avatar: str = msg.author.display_avatar.url
+                    content: str = msg.content
+                    guild_id: int = msg.guild.id
+                    author_id: int = msg.author.id
+                    await msg.delete()
+
+                    furrified_content = await asyncio.to_thread(
+                        self.furrify_text, content, self.furrylocks[guild_id][author_id]
+                    )
+
+                    await self.bot.send_as(
+                        channel, name, avatar, content=furrified_content
+                    )
+
+                    if attachments:
+                        attach_msg_text = f"*Attachments to `{name}`'s message:*\n"
+                        for attach in attachments:
+                            attach_msg_text += f"\n{attach.url}"
+
+                        await self.bot.send_as(
+                            channel, name, avatar, content=attach_msg_text
+                        )
+
     @commands.slash_command(
         name="furrify",
         description="makes you spweak much bettew, yip! :3 *cute tailwag* >w<",
@@ -50,22 +143,128 @@ class FurrifySlashCommand(V2BotCog):
         self,
         inter: ApplicationCommandInteraction,
         text: str = Param(desc="the text to fuwwify :3"),
+        species: str = Param(
+            desc="ur fuwsona spwecies, yip! >w< (default is random)",
+            choices=list(NOISES.keys()),
+            default="idfk",
+        ),
     ):
+        if species == "idfk":
+            species = random.choice(list(NOISES.keys()))
+
         await inter.response.defer(ephemeral=True)
 
-        furrified_text = await asyncio.to_thread(self.furrify_text, text)
+        furrified_text = await asyncio.to_thread(self.furrify_text, text, species)
 
         await inter.edit_original_response(furrified_text)
 
-    @staticmethod
-    def furrify_text(text: str) -> str:
-        for pattern in REPLACE_RULES:
-            text = text.replace(pattern, REPLACE_RULES[pattern])
+    @commands.slash_command(
+        name="furrylock", description="injects someone with silly furry serum :33333"
+    )
+    async def furrylock(
+        self,
+        inter: ApplicationCommandInteraction,
+        target: User = Param(desc="who to inject furry serum into"),
+        species: str = Param(desc="fursona species", choices=list(NOISES.keys())),
+    ):
+        if not inter.guild:
+            return
 
-        for x in range(len(ADDITIONS)):
-            text += f" {random.choice(ADDITIONS[x])}"
+        if not str(inter.guild.id) in self.bot.config["furrylock"]["servers_policy"]:
+            await inter.response.send_message(
+                content="this command isn't configured for this server\nplease tell a server admin to contact @fluffykn1ght or @fgetcat in dms",
+                ephemeral=True,
+            )
+            return
 
-        return text
+        if target.bot:
+            await inter.response.send_message(
+                content="how in the everliving FUCK am i supposed to inject furry serum into a ROBOT??!?!!!\n-# and i don't have a Suzy-Q:tm::r::c: cable to do fastboot flashing sry :<",
+                ephemeral=True,
+            )
+            return
+
+        if not inter.guild.id in self.furrylocks:
+            self.furrylocks[inter.guild.id] = {}
+
+        if target.id in self.furrylocks[inter.guild.id]:
+            if not self.furrylocks[inter.guild.id][target.id]:
+                await inter.response.send_message(
+                    content=f"{target.mention} was unfurrylocked less than {self.bot.config["furrylock"]["cooldown_mins"]} minutes ago, leave them alone for a bit 3:< (cooldown)",
+                    ephemeral=True,
+                )
+            else:
+                await inter.response.send_message(
+                    content=f"{target.mention} is already furrylocked{", use `/unfurrylock` to unlock them" if target.id != inter.user.id else ""}",
+                    ephemeral=True,
+                )
+            return
+
+        try:
+            if not self.bot.data[f"{target.id}.furrylock_allow"]:
+                await inter.response.send_message(
+                    content=f"{target.mention} has specifically opted out of this command",
+                    ephemeral=True,
+                )
+                return
+        except KeyError:
+            if not self.bot.config["furrylock"]["servers_policy"][str(inter.guild.id)]:
+                await inter.response.send_message(
+                    content=f"{target.mention} has not specifically opted into this command",
+                    ephemeral=True,
+                )
+                return
+
+        self.furrylocks[inter.guild.id][target.id] = species
+        print(
+            f"[furrylock] @{inter.user.name} (UID {inter.user.id}) furrylocked @{target.name} (UID {target.id}) to {species}"
+        )
+        await inter.response.send_message(
+            f"furrylocked {target.mention} >:3", ephemeral=True
+        )
+
+    @commands.slash_command(
+        description="uninjects someone with furry serum (how does dat even wowk?!?!? OwO)"
+    )
+    async def unfurrylock(self, inter: ApplicationCommandInteraction, target: User):
+        if not inter.guild:
+            return
+
+        if target.id in self.furrylocks[inter.guild.id]:
+            if self.furrylocks[inter.guild.id][target.id]:
+                if inter.user.id == target.id:
+                    await inter.response.send_message(
+                        content="nice try, ya furry bloke >:3", ephemeral=True
+                    )
+                    return
+
+                self.furrylocks[inter.guild.id][target.id] = ""
+                print(
+                    f"[furrylock] @{inter.user.name} (UID {inter.user.id}) unfurrylocked @{target.name} (UID {target.id})"
+                )
+                await inter.response.send_message(
+                    content=f"unfurrylocked {target.mention} :<", ephemeral=True
+                )
+
+                await asyncio.sleep(self.bot.config["furrylock"]["cooldown_mins"] * 60)
+
+                if not self.furrylocks[inter.guild.id][target.id]:
+                    del self.furrylocks[inter.guild.id][target.id]
+        else:
+            await inter.response.send_message(
+                content=f"{target.mention} isn't even furrylocked!! 3:<", ephemeral=True
+            )
+
+    @commands.slash_command(description="enables/disables /furrylock usage on you")
+    async def furrylock_allow(self, inter: ApplicationCommandInteraction, allow: bool):
+        self.bot.data[f"{inter.user.id}.furrylock_allow"] = allow
+
+        await inter.response.send_message(
+            content=f"set your furrylock preference to `{"allow" if allow else "prohibit"}`\n-# the default server policy is `{"allow" if allow else "prohibit"}`",
+            ephemeral=True,
+        )
+
+        self.bot.save_data()
 
 
 def setup(bot: V2Bot):
