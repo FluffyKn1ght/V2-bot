@@ -277,7 +277,7 @@ class FurrifySlashCommand(V2BotCog):
         self.bot.data[f"{inter.user.id}.furrylock_allow"] = allow
 
         await inter.response.send_message(
-            content=f"set your furrylock preference to `{"allow" if allow else "prohibit"}`\n-# the default server policy is `{"allow" if allow else "prohibit"}`",
+            content=f"set your furrylock preference to `{"allow" if allow else "prohibit"}`\n-# the default server policy is `{"allow" if self.bot.config["furrylock"]["servers_policy"][str(inter.guild.id)] else "prohibit"}`",
             ephemeral=True,
         )
 
