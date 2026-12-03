@@ -220,7 +220,7 @@ class FurrifySlashCommand(V2BotCog):
             f"[furrylock] @{inter.user.name} (UID {inter.user.id}) furrylocked @{target.name} (UID {target.id}) to {species}"
         )
         await inter.response.send_message(
-            f"furrylocked {target.mention} >:3", ephemeral=True
+            f"furrylocked {target.mention} >:3"
         )
 
     @commands.slash_command(
@@ -243,7 +243,7 @@ class FurrifySlashCommand(V2BotCog):
                     f"[furrylock] @{inter.user.name} (UID {inter.user.id}) unfurrylocked @{target.name} (UID {target.id})"
                 )
                 await inter.response.send_message(
-                    content=f"unfurrylocked {target.mention} :<", ephemeral=True
+                    content=f"unfurrylocked {target.mention} :<"
                 )
 
                 await asyncio.sleep(self.bot.config["furrylock"]["cooldown_mins"] * 60)
