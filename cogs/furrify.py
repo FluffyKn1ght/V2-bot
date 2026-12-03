@@ -252,12 +252,6 @@ class FurrifySlashCommand(V2BotCog):
 
         if target.id in self.furrylocks[inter.guild.id]:
             if self.furrylocks[inter.guild.id][target.id]:
-                if inter.user.id == target.id:
-                    await inter.response.send_message(
-                        content="nice try, ya furry bloke >:3", ephemeral=True
-                    )
-                    return
-
                 self.furrylocks[inter.guild.id][target.id] = ""
                 print(
                     f"[furrylock] @{inter.user.name} (UID {inter.user.id}) unfurrylocked @{target.name} (UID {target.id})"
