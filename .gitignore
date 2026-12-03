@@ -3,3 +3,4 @@ __pycache__/
 secrets.json
 journal.txt
 latest.log
+data.json
