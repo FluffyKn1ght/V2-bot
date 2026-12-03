@@ -108,6 +108,9 @@ class FurrifySlashCommand(V2BotCog):
         if not msg.guild:
             return
 
+        if msg.author.bot or msg.webhook_id is not None:
+            return
+
         if not self.bot.can_j_in_channel(msg.channel.id):
             return
 
