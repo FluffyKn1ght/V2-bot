@@ -113,7 +113,7 @@ class FurrifySlashCommand(V2BotCog):
                     attachments: list[Attachment] = msg.attachments
                     name: str = msg.author.nick if msg.author.nick else msg.author.global_name  # type: ignore
                     avatar: str = msg.author.display_avatar.url
-                    content: str = msg.content
+                    content: str = msg.content.lower()
                     guild_id: int = msg.guild.id
                     author_id: int = msg.author.id
                     await msg.delete()
