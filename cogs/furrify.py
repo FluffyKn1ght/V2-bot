@@ -1,20 +1,25 @@
 import asyncio
+import io
 import random
 
 from disnake.enums import TextInputStyle
 from disnake.ext import commands
 from disnake.ext.commands.cog import Cog
 from disnake.ext.commands.params import Param
+from disnake.file import File
 from disnake.interactions import ApplicationCommandInteraction
 from disnake.message import Attachment, Message
 from disnake.ui.modal import Modal
 from disnake.ui.text_input import TextInput
 from disnake.user import User
 
+import httpx
 from typing_extensions import Any
 
 from cogs.v2cog import V2BotCog
 from main import V2Bot
+
+MAX_ATTACHMENT_SIZE: int = 20 * 1024 * 1024
 
 REPLACE_RULES: dict[str, str] = {
     "r": "w",
@@ -110,29 +115,46 @@ class FurrifySlashCommand(V2BotCog):
             if msg.author.id in self.furrylocks[msg.guild.id]:
                 if self.furrylocks[msg.guild.id][msg.author.id]:
                     channel = msg.channel  # type: ignore
-                    attachments: list[Attachment] = msg.attachments
                     name: str = msg.author.nick if msg.author.nick else msg.author.global_name  # type: ignore
                     avatar: str = msg.author.display_avatar.url
                     content: str = msg.content.lower()
                     guild_id: int = msg.guild.id
                     author_id: int = msg.author.id
+
+                    files = []
+                    async with httpx.AsyncClient() as client:
+                        for attach in msg.attachments:
+                            if attach.size > MAX_ATTACHMENT_SIZE:
+                                continue
+
+                            try:
+                                response = await client.get(attach.url, timeout=6.9)
+                            except httpx.TimeoutException:
+                                continue
+
+                            data = await response.aread()
+
+                            files.append(
+                                File(io.BytesIO(data), filename=attach.filename)
+                            )
+
                     await msg.delete()
 
                     furrified_content = await asyncio.to_thread(
                         self.furrify_text, content, self.furrylocks[guild_id][author_id]
                     )
 
-                    await self.bot.send_as(
-                        channel, name, avatar, content=furrified_content
-                    )
-
-                    if attachments:
-                        attach_msg_text = f"*Attachments to `{name}`'s message:*\n"
-                        for attach in attachments:
-                            attach_msg_text += f"\n{attach.url}"
-
+                    if files:
                         await self.bot.send_as(
-                            channel, name, avatar, content=attach_msg_text
+                            channel,
+                            name,
+                            avatar,
+                            content=furrified_content,
+                            files=files,
+                        )
+                    else:
+                        await self.bot.send_as(
+                            channel, name, avatar, content=furrified_content
                         )
 
     @commands.slash_command(
@@ -219,9 +241,7 @@ class FurrifySlashCommand(V2BotCog):
         print(
             f"[furrylock] @{inter.user.name} (UID {inter.user.id}) furrylocked @{target.name} (UID {target.id}) to {species}"
         )
-        await inter.response.send_message(
-            f"furrylocked {target.mention} >:3"
-        )
+        await inter.response.send_message(f"furrylocked {target.mention} >:3")
 
     @commands.slash_command(
         description="uninjects someone with furry serum (how does dat even wowk?!?!? OwO)"
