@@ -92,7 +92,7 @@ class FurrifySlashCommand(V2BotCog):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
 
-        self.furrylocks: dict[int, dict[int, str]] = {}
+        self.furrylocks: dict[int, dict[int, dict[str, str]]] = {}
 
     @staticmethod
     def furrify_text(text: str, species: str) -> str:
@@ -118,9 +118,10 @@ class FurrifySlashCommand(V2BotCog):
         if not self.bot.can_j_in_channel(msg.channel.id):
             return
 
+        print(self.furrylocks)
         if msg.guild.id in self.furrylocks:
             if msg.author.id in self.furrylocks[msg.guild.id]:
-                if self.furrylocks[msg.guild.id][msg.author.id]:
+                if self.furrylocks[msg.guild.id][msg.author.id]["species"]:
                     channel = msg.channel  # type: ignore
                     name: str = msg.author.nick if msg.author.nick else msg.author.global_name  # type: ignore
                     avatar: str = msg.author.display_avatar.url
@@ -148,7 +149,7 @@ class FurrifySlashCommand(V2BotCog):
                     await msg.delete()
 
                     furrified_content = await asyncio.to_thread(
-                        self.furrify_text, content, self.furrylocks[guild_id][author_id]
+                        self.furrify_text, content, self.furrylocks[guild_id][author_id]["species"]
                     )
                     
                     if msg.reference:
@@ -220,7 +221,7 @@ class FurrifySlashCommand(V2BotCog):
             self.furrylocks[inter.guild.id] = {}
 
         if target.id in self.furrylocks[inter.guild.id]:
-            if not self.furrylocks[inter.guild.id][target.id]:
+            if not self.furrylocks[inter.guild.id][target.id]["species"]:
                 await inter.response.send_message(
                     content=f"{target.mention} was unfurrylocked less than {self.bot.config["furrylock"]["cooldown_mins"]} minutes ago, leave them alone for a bit 3:< (cooldown)",
                     ephemeral=True,
@@ -247,7 +248,11 @@ class FurrifySlashCommand(V2BotCog):
                 )
                 return
 
-        self.furrylocks[inter.guild.id][target.id] = species
+        self.furrylocks[inter.guild.id][target.id] = {
+            "species": species,
+            "self": inter.user.id == target.id
+        }
+        
         print(
             f"[furrylock] @{inter.user.name} (UID {inter.user.id}) furrylocked @{target.name} (UID {target.id}) to {species}"
         )
@@ -262,17 +267,19 @@ class FurrifySlashCommand(V2BotCog):
 
         if target.id in self.furrylocks[inter.guild.id]:
             if self.furrylocks[inter.guild.id][target.id]:
-                self.furrylocks[inter.guild.id][target.id] = ""
                 print(
                     f"[furrylock] @{inter.user.name} (UID {inter.user.id}) unfurrylocked @{target.name} (UID {target.id})"
                 )
                 await inter.response.send_message(
                     content=f"unfurrylocked {target.mention} :<"
                 )
+                
+                self.furrylocks[inter.guild.id][target.id]["species"] = None
 
-                await asyncio.sleep(self.bot.config["furrylock"]["cooldown_mins"] * 60)
+                if not self.furrylocks[inter.guild.id][target.id]["self"]:
+                    await asyncio.sleep(self.bot.config["furrylock"]["cooldown_mins"] * 60)
 
-                if not self.furrylocks[inter.guild.id][target.id]:
+                if not self.furrylocks[inter.guild.id][target.id]["species"]:
                     del self.furrylocks[inter.guild.id][target.id]
         else:
             await inter.response.send_message(
