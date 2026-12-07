@@ -119,7 +119,7 @@ class Furrify(V2BotCog):
         if not self.bot.can_j_in_channel(msg.channel.id):
             return
 
-        print(self.furrylocks)
+        #print(self.furrylocks)
         
         if msg.guild.id in self.furrylocks:
             if msg.author.id in self.furrylocks[msg.guild.id]:
