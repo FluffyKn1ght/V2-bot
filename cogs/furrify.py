@@ -9,7 +9,7 @@ from disnake.ext.commands.cog import Cog
 from disnake.ext.commands.params import Param
 from disnake.file import File
 from disnake.interactions import ApplicationCommandInteraction
-from disnake.message import Attachment, Message
+from disnake.message import Attachment, Message, MessageReference
 from disnake.ui.modal import Modal
 from disnake.ui.text_input import TextInput
 from disnake.user import User
@@ -100,7 +100,7 @@ class FurrifySlashCommand(V2BotCog):
         #    text = text.replace(pattern, REPLACE_RULES[pattern])
 
         # fresh from deepseek's a- output :333
-        re.sub(r'(https?://\S+|www\.\S+)|([rl])', lambda m: m.group(1) if m.group(1) else 'w', text, flags=re.I)
+        text = re.sub(r'(https?://\S+|www\.\S+)|([rl])', lambda m: m.group(1) if m.group(1) else ('W' if m.group(2).isupper() else 'w'), text, flags=re.I)
 
         text += f" {random.choice(NOISES[species])}"
         text += f" {random.choice(COLON_THREES)}"
@@ -118,16 +118,18 @@ class FurrifySlashCommand(V2BotCog):
         if not self.bot.can_j_in_channel(msg.channel.id):
             return
 
-        print(self.furrylocks)
+        #print(self.furrylocks)
+        
         if msg.guild.id in self.furrylocks:
             if msg.author.id in self.furrylocks[msg.guild.id]:
                 if self.furrylocks[msg.guild.id][msg.author.id]["species"]:
                     channel = msg.channel  # type: ignore
                     name: str = msg.author.nick if msg.author.nick else msg.author.global_name  # type: ignore
                     avatar: str = msg.author.display_avatar.url
-                    content: str = msg.content.lower()
+                    content: str = msg.content
                     guild_id: int = msg.guild.id
                     author_id: int = msg.author.id
+                    ref: MessageReference | None = msg.reference
 
                     files = []
                     async with httpx.AsyncClient() as client:
@@ -152,8 +154,11 @@ class FurrifySlashCommand(V2BotCog):
                         self.furrify_text, content, self.furrylocks[guild_id][author_id]["species"]
                     )
                     
-                    if msg.reference:
-                        furrified_content = f"> -# Replying to {msg.reference.jump_url}\n" + furrified_content
+                    if ref:
+                        if ref.resolved:
+                            furrified_content = f"> -# Replying to [{ref.resolved.author.display_name}](<{ref.jump_url}>): {ref.resolved.content}\n" + furrified_content
+                        else:
+                            furrified_content = f"> -# Replying to {f"<{ref.jump_url}>" if ref.jump_url else "something"}\n" + furrified_content
 
                     if files:
                         await self.bot.send_as(
