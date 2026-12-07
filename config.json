@@ -281,29 +281,5 @@
     "admins": [
         708030466502164572,
         639402866657984522
-    ],
-    "cogs": [
-        "randomcat",
-        "randomfox",
-        "reloadcfg",
-        "reactor",
-        "neofetch",
-        "bully",
-        "funnies",
-        "talk",
-        "misc_msgs",
-        "getou",
-        "fleshprison",
-        "status",
-        "aetherify",
-        "geolayout",
-        "srschannels",
-        "kdedragon",
-        "admin",
-        "furrify",
-        "frame",
-        "font",
-        "congration",
-        "grok"
     ]
 }

@@ -2,6 +2,7 @@ import asyncio
 import io
 import random
 import re
+import json
 
 from disnake.enums import TextInputStyle
 from disnake.ext import commands
@@ -88,7 +89,7 @@ COLON_THREES: list[str] = [
 ]
 
 
-class FurrifySlashCommand(V2BotCog):
+class Furrify(V2BotCog):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
 
@@ -118,7 +119,7 @@ class FurrifySlashCommand(V2BotCog):
         if not self.bot.can_j_in_channel(msg.channel.id):
             return
 
-        #print(self.furrylocks)
+        print(self.furrylocks)
         
         if msg.guild.id in self.furrylocks:
             if msg.author.id in self.furrylocks[msg.guild.id]:
@@ -266,6 +267,8 @@ class FurrifySlashCommand(V2BotCog):
         )
         await inter.response.send_message(f"furrylocked {target.mention} >:3")
 
+        await asyncio.to_thread(self.save)
+
     @commands.slash_command(
         description="uninjects someone with furry serum (how does dat even wowk?!?!? OwO)"
     )
@@ -285,10 +288,12 @@ class FurrifySlashCommand(V2BotCog):
                 self.furrylocks[inter.guild.id][target.id]["species"] = None
 
                 if not self.furrylocks[inter.guild.id][target.id]["self"]:
+                    await asyncio.to_thread(self.save)
                     await asyncio.sleep(self.bot.config["furrylock"]["cooldown_mins"] * 60)
 
                 if not self.furrylocks[inter.guild.id][target.id]["species"]:
                     del self.furrylocks[inter.guild.id][target.id]
+                    await asyncio.to_thread(self.save)
         else:
             await inter.response.send_message(
                 content=f"{target.mention} isn't even furrylocked!! 3:<", ephemeral=True
@@ -303,8 +308,27 @@ class FurrifySlashCommand(V2BotCog):
             ephemeral=True,
         )
 
+        await asyncio.to_thread(self.save)
+    
+    def save(self):
+        self.bot.data["global.furrylocks"] = json.dumps(self.furrylocks)
         self.bot.save_data()
-
+    
+    def reload(self):
+        try:
+            self.furrylocks = json.loads(self.bot.data["global.furrylocks"])
+        except KeyError:
+            self.furrylocks = {}
+        
+        # i love json /s ;_3
+        furrylocks2 = {}
+        for gid in self.furrylocks.keys():
+            furrylocks2[int(gid)] = {}
+            
+            for uid in self.furrylocks[gid].keys():
+                furrylocks2[int(gid)][int(uid)] = self.furrylocks[gid][uid]
+        
+        self.furrylocks = furrylocks2
 
 def setup(bot: V2Bot):
-    bot.add_cog(FurrifySlashCommand(bot))
+    bot.add_cog(Furrify(bot))

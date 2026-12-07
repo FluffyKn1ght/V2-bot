@@ -54,6 +54,20 @@ class AdminSlashCommands(V2BotCog):
 
         await inter.edit_original_response(file=File("journal.txt"))
 
+    @commands.slash_command(name="reload", description="[admin only] reloads the bot")
+    async def reload_command(self, inter: ApplicationCommandInteraction):
+        if not inter.user.id in self.bot.config["admins"]:
+            await inter.response.send_message("no", ephemeral=True)
+            return
+    
+        await inter.response.defer(ephemeral=True)
+        
+        print("reloading...")
+        self.bot.reload_bot()
+        print("reloaded ok!")
+                                        
+        await inter.edit_original_response(":+1:")
+
 
 def setup(bot: V2Bot):
     bot.add_cog(AdminSlashCommands(bot))

@@ -51,11 +51,19 @@ class V2Bot(InteractionBot):
             with open("data.json", "w") as fp:
                 fp.write("{}")
 
+        print("Detecting cogs...")
+        cogs = []
+        for fname in os.listdir("./cogs"):
+            if fname.endswith(".py") and not "v2cog" in fname:
+                cogs.append(fname.split(".")[0])
+        
+        print(f"Found {len(cogs)} cogs: {cogs}")
+        
         print("Loading cogs...")
-        for cog in tqdm.tqdm(self.config["cogs"]):
+        for cog in tqdm.tqdm(cogs):
             self.load_extension(f"cogs.{cog}")
 
-        self.reload_config()
+        self.reload_bot()
 
         self.selected_messages: dict[int, int] = {}
         self.srs_channels: set[int] = set()
@@ -71,6 +79,7 @@ class V2Bot(InteractionBot):
             print(
                 f"SLASH COMMAND ERROR in {inter.application_command.name}! {e.__class__.__name__}: {e}"
             )
+            traceback.print_exc()
 
         @self.message_command(name="select meassg")
         async def select_message_message_command(
@@ -83,12 +92,14 @@ class V2Bot(InteractionBot):
     def run_bot(self):
         self.run(self.secrets["discord_bot_token"])
 
-    def reload_config(self):
+    def reload_bot(self):
         self.config = json.loads(self.read_file(self.config_file))
+        self.data = json.loads(self.read_file(self.data_file))
 
         self.get_cog("StatusManager").reload_status_config()  # type: ignore
         self.get_cog("Bully").reload_bully_types()  # type: ignore
         self.get_cog("KDEDragonSlashCommand").reload_catalogue()  # type: ignore
+        self.get_cog("Furrify").reload() # type: ignore
 
     def save_data(self):
         try:
@@ -129,4 +140,12 @@ if __name__ == "__main__":
     )
 
     print('"uwu this collar fits so nicely on me" - V2 apparently idfk')
-    bot.run_bot()
+    
+    try:
+        bot.run_bot()
+    except Exception as e:
+        print("\n!!! UNHANDLED EXCEPTION FROM run_bot() !!!\n")
+        traceback.print_exc()
+        print(f"\n!!! BOT CRASHED/FAILED TO START !!! {e.__class__.__name__}: {e}\n")
+
+        exit(1)
