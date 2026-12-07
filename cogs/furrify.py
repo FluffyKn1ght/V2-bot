@@ -1,6 +1,7 @@
 import asyncio
 import io
 import random
+import re
 
 from disnake.enums import TextInputStyle
 from disnake.ext import commands
@@ -21,13 +22,13 @@ from main import V2Bot
 
 MAX_ATTACHMENT_SIZE: int = 20 * 1024 * 1024
 
-REPLACE_RULES: dict[str, str] = {
-    "r": "w",
-    "l": "w",
-    "sp": "spw",
-    "this": "dis",
-    "that": "dat",
-}
+#REPLACE_RULES: dict[str, str] = {
+#    "r": "w",
+#    "l": "w",
+#    "sp": "spw",
+#    "this": "dis",
+#    "that": "dat",
+#}
 
 NOISES: dict[str, list[str]] = {
     "fox": [
@@ -95,8 +96,11 @@ class FurrifySlashCommand(V2BotCog):
 
     @staticmethod
     def furrify_text(text: str, species: str) -> str:
-        for pattern in REPLACE_RULES:
-            text = text.replace(pattern, REPLACE_RULES[pattern])
+        #for pattern in REPLACE_RULES:
+        #    text = text.replace(pattern, REPLACE_RULES[pattern])
+
+        # fresh from deepseek's a- output :333
+        re.sub(r'(https?://\S+|www\.\S+)|([rl])', lambda m: m.group(1) if m.group(1) else 'w', text, flags=re.I)
 
         text += f" {random.choice(NOISES[species])}"
         text += f" {random.choice(COLON_THREES)}"
@@ -146,6 +150,9 @@ class FurrifySlashCommand(V2BotCog):
                     furrified_content = await asyncio.to_thread(
                         self.furrify_text, content, self.furrylocks[guild_id][author_id]
                     )
+                    
+                    if msg.reference:
+                        furrified_content = f"> -# Replying to {msg.reference.jump_url}\n" + furrified_content
 
                     if files:
                         await self.bot.send_as(
