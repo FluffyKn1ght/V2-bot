@@ -159,7 +159,7 @@ class FurrifySlashCommand(V2BotCog):
                     
                     if ref:
                         if ref.resolved:
-                            furrified_content = f"> -# Replying to [{ref.resolved.author.display_name}](<{ref.jump_url}>): {ref.resolved.content}\n" + furrified_content
+                            furrified_content = f"> -# Replying to [{ref.resolved.author.display_name}](<{ref.jump_url}>): {ref.resolved.content.replace("\n", " ")[:64]}{"..." if len(ref.resolved.content) > 64 else ""}\n" + furrified_content
                         else:
                             furrified_content = f"> -# Replying to {f"<{ref.jump_url}>" if ref.jump_url else "something"}\n" + furrified_content
 
