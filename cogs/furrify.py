@@ -123,6 +123,9 @@ class FurrifySlashCommand(V2BotCog):
         if msg.guild.id in self.furrylocks:
             if msg.author.id in self.furrylocks[msg.guild.id]:
                 if self.furrylocks[msg.guild.id][msg.author.id]["species"]:
+                    if "/gen" in msg.content:
+                        return
+                
                     channel = msg.channel  # type: ignore
                     name: str = msg.author.nick if msg.author.nick else msg.author.global_name  # type: ignore
                     avatar: str = msg.author.display_avatar.url
